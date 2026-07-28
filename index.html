@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChronoPack - Control de Tiempos de Camiones</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRCodeJS via CDN for generating QRs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Html5-Qrcode via CDN for scanning -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+  <!-- Main Container -->
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-logo">
+        <div class="logo-icon">
+          <i data-lucide="truck"></i>
+        </div>
+        <div class="logo-text">
+          <h1>ChronoPack</h1>
+          <span>Control de Tiempos • Packing Frigorífico</span>
+        </div>
+      </div>
+      <div class="header-status">
+        <div class="status-indicator online"></div>
+        <span id="current-time">23-07-2026 09:35:00</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="app-nav">
+      <button class="nav-tab active" data-tab="dashboard">
+        <i data-lucide="layout-dashboard"></i> Panel de Control
+      </button>
+      <button class="nav-tab" data-tab="registro">
+        <i data-lucide="user-plus"></i> Registro e Ingreso
+      </button>
+      <button class="nav-tab" data-tab="operador">
+        <i data-lucide="qr-code"></i> Escáner / Checkpoints
+      </button>
+      <button class="nav-tab" data-tab="historial">
+        <i data-lucide="history"></i> Historial y Reportes
+      </button>
+      <button class="nav-tab" data-tab="configuracion">
+        <i data-lucide="settings"></i> Configuración
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+      
+      <!-- ================= DASHBOARD PANEL ================= -->
+      <section id="tab-dashboard" class="tab-content active">
+        <!-- KPIs Section -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-icon blue">
+              <i data-lucide="container"></i>
+            </div>
+            <div class="kpi-info">
+              <h3>En Planta</h3>
+              <p id="kpi-in-plant">0</p>
+              <span>Camiones activos en este momento</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon green">
+              <i data-lucide="clock"></i>
+            </div>
+            <div class="kpi-info">
+              <h3>T. Promedio</h3>
+              <p id="kpi-avg-time">0h 0m</p>
+              <span>Estadía total promedio</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon orange">
+              <i data-lucide="alert-triangle"></i>
+            </div>
+            <div class="kpi-info">
+              <h3>Retrasados</h3>
+              <p id="kpi-delayed">0</p>
+              <span>Han excedido tiempos SLA</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon purple">
+              <i data-lucide="anchor"></i>
+            </div>
+            <div class="kpi-info">
+              <h3>T. Amarrado</h3>
+              <p id="kpi-avg-strap">0m</p>
+              <span>Promedio de aseguramiento</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Split Layout -->
+        <div class="dashboard-grid">
+          <!-- Active Trucks Panel -->
+          <div class="panel-card main-panel">
+            <div class="panel-header">
+              <h2>Camiones Activos en Planta</h2>
+              <div class="panel-actions">
+                <div class="search-box">
+                  <i data-lucide="search"></i>
+                  <input type="text" id="search-active-trucks" placeholder="Buscar patente o chofer...">
+                </div>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table id="table-active-trucks" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Patente</th>
+                    <th>Chofer / Transportista</th>
+                    <th>Carga</th>
+                    <th>Etapa Actual</th>
+                    <th>T. Etapa</th>
+                    <th>T. Total</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="active-trucks-body">
+                  <!-- Dynamic Content -->
+                  <tr class="empty-row">
+                    <td colspan="8">No hay camiones en planta en este momento. Registre uno o genere datos de prueba.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Bottlenecks & Stages Analytics -->
+          <div class="panel-card side-panel">
+            <div class="panel-header">
+              <h2>Tiempos Promedio por Etapa</h2>
+            </div>
+            <div class="stages-stats-list" id="stages-stats-container">
+              <!-- Dynamic Stages Statistics -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= REGISTRATION PANEL ================= -->
+      <section id="tab-registro" class="tab-content">
+        <div class="registration-layout">
+          <!-- Form Card -->
+          <div class="panel-card registration-card">
+            <div class="panel-header">
+              <h2>Registro de Camión de Entrada</h2>
+            </div>
+            <form id="registration-form" class="form-grid">
+              <div class="form-group">
+                <label for="reg-plate">Patente *</label>
+                <input type="text" id="reg-plate" placeholder="ABCD-12 o AB-1234" required style="text-transform: uppercase;">
+                <span class="input-help">Patente chilena válida (4 letras y 2 números o 2 letras y 4 números).</span>
+              </div>
+              <div class="form-group">
+                <label for="reg-driver">Nombre del Chofer *</label>
+                <input type="text" id="reg-driver" placeholder="Ej: Juan Pérez Muñoz" required>
+              </div>
+              <div class="form-group">
+                <label for="reg-rut">RUT Chofer</label>
+                <input type="text" id="reg-rut" placeholder="Ej: 12.345.678-9">
+              </div>
+              <div class="form-group">
+                <label for="reg-carrier">Empresa Transportista *</label>
+                <input type="text" id="reg-carrier" placeholder="Ej: Transportes del Sur" required>
+              </div>
+              <div class="form-group">
+                <label for="reg-exporter">Exportadora</label>
+                <input type="text" id="reg-exporter" placeholder="Ej: Prize, Proservice, etc.">
+              </div>
+              <div class="form-group">
+                <label for="reg-cargo-type">Tipo de Carga</label>
+                <select id="reg-cargo-type">
+                  <option value="Cerezas">Cerezas</option>
+                  <option value="Arándanos">Arándanos</option>
+                  <option value="Uva">Uva</option>
+                  <option value="Manzanas">Manzanas</option>
+                  <option value="Carozos">Carozos / Duraznos</option>
+                  <option value="Vacío / Retorno">Vacío / Retorno</option>
+                  <option value="Otro">Otro</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="reg-operation">Tipo de Operación *</label>
+                <select id="reg-operation" required>
+                  <option value="carga_fruta">Carga de Fruta Estándar</option>
+                  <option value="cargar_envases">Solo Cargar Envases</option>
+                  <option value="dejar_envases">Solo Dejar Envases</option>
+                  <option value="dejar_fruta_cargar_envases">Dejar Fruta y Cargar Envases</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="reg-weight">Peso de Entrada (kg)</label>
+                <input type="number" id="reg-weight" placeholder="Ej: 15400" min="0">
+                <span class="input-help">Opcional. Se registrará en la Portería Romana de ingreso.</span>
+              </div>
+              
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                  <i data-lucide="check-circle2"></i> Registrar e Ingresar
+                </button>
+                <button type="reset" class="btn btn-secondary">Limpiar</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- QR Slip Display (Visible after registration) -->
+          <div class="panel-card qr-slip-card" id="qr-slip-panel">
+            <div class="qr-slip-placeholder">
+              <i data-lucide="qr-code"></i>
+              <p>Completa el registro para generar el ticket QR único para el camión.</p>
+            </div>
+            <div class="qr-slip-content hidden" id="qr-slip-content">
+              <div class="slip-header">
+                <h3>TICKET DE INGRESO ÚNICO</h3>
+                <span class="plant-name">FRIGORÍFICO PACKING CHILE</span>
+              </div>
+              <div class="slip-body">
+                <div class="slip-qr-container">
+                  <div id="qrcode"></div>
+                </div>
+                <div class="slip-details">
+                  <div class="slip-id">ID Único: <strong id="slip-val-id">#1024</strong></div>
+                  <div class="slip-row"><span>Operación:</span> <strong id="slip-val-operation">-</strong></div>
+                  <div class="slip-row"><span>Patente:</span> <strong id="slip-val-plate">-</strong></div>
+                  <div class="slip-row"><span>Chofer:</span> <span id="slip-val-driver">-</span></div>
+                  <div class="slip-row"><span>Transportista:</span> <span id="slip-val-carrier">-</span></div>
+                  <div class="slip-row"><span>Ingreso:</span> <span id="slip-val-time">-</span></div>
+                </div>
+              </div>
+              <div class="slip-actions">
+                <button class="btn btn-success print-btn" onclick="window.print()">
+                  <i data-lucide="printer"></i> Imprimir Ticket QR
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= OPERATOR PANEL ================= -->
+      <section id="tab-operador" class="tab-content">
+        <div class="operator-layout">
+          <!-- Checkpoint Selection & Scan Info -->
+          <div class="panel-card checkpoint-card">
+            <div class="panel-header">
+              <h2>Registro de Punto de Control</h2>
+            </div>
+            <div class="checkpoint-selector-group">
+              <label for="op-checkpoint">Punto de Control Actual:</label>
+              <select id="op-checkpoint" class="large-select">
+                <option value="1_ingreso_romana">1. Ingreso Portería Romana (Pesaje Entrada)</option>
+                <option value="2_salida_romana_a_recepcion">2. Salida Romana hacia Recepción</option>
+                <option value="3_ingreso_recepcion">3. Ingreso a Recepción (Oficina)</option>
+                <option value="4_salida_recepcion">4. Salida de Recepción (Asignación Andén)</option>
+                <option value="5_ingreso_patio_carga">5. Ingreso Patio de Carga (Andén Fruta)</option>
+                <option value="6_salida_patio_carga">6. Salida de Patio de Carga</option>
+                <option value="5_ingreso_patio_envases">5b. Ingreso Patio de Envases (Descarga/Carga Bins)</option>
+                <option value="6_salida_patio_envases">6b. Salida de Patio de Envases</option>
+                <option value="7_amarrado_carga">7. Zona de Amarrado de Carga (Trincado)</option>
+                <option value="8_ingreso_romana_salida">8. Ingreso Romana para Pesaje Final</option>
+                <option value="9_salida_romana_final">9. Salida Romana (Egreso Planta)</option>
+              </select>
+            </div>
+
+            <!-- Dynamic attributes depending on checkpoint -->
+            <div class="checkpoint-details-form" id="checkpoint-extra-form">
+              <div class="form-group hidden" id="extra-weight-group">
+                <label for="op-weight">Peso Registrado (kg):</label>
+                <input type="number" id="op-weight" placeholder="Ej: 38500" min="0">
+              </div>
+              <div class="form-group hidden" id="extra-dock-group">
+                <label for="op-dock">Número de Andén Asignado:</label>
+                <input type="text" id="op-dock" placeholder="Ej: Andén 4 o Frío 2">
+              </div>
+            </div>
+
+            <!-- QR Reader Section -->
+            <div class="scan-methods-grid">
+              <!-- Physical QR Camera Reader -->
+              <div class="scan-method-box">
+                <h3>Escanear con Cámara (Físico)</h3>
+                <div class="scanner-preview-container">
+                  <div id="camera-scanner" style="width: 100%;"></div>
+                  <div class="scanner-actions">
+                    <button class="btn btn-primary" id="btn-start-camera">
+                      <i data-lucide="camera"></i> Iniciar Cámara
+                    </button>
+                    <button class="btn btn-danger hidden" id="btn-stop-camera">
+                      <i data-lucide="square"></i> Detener
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Manual / Simulated QR Reader -->
+              <div class="scan-method-box">
+                <h3>Simulador de Escaneo de QR (Demo)</h3>
+                <p class="description">Simula el paso de los camiones de forma manual seleccionando un camión activo.</p>
+                <div class="sim-scanner-box">
+                  <div class="form-group">
+                    <label for="sim-truck-select">Seleccione Camión en Planta:</label>
+                    <select id="sim-truck-select" class="large-select">
+                      <option value="">-- Seleccionar Camión --</option>
+                    </select>
+                  </div>
+                  <div class="sim-truck-info hidden" id="sim-truck-info">
+                    <div class="info-row"><span>Chofer:</span> <strong id="sim-info-driver">-</strong></div>
+                    <div class="info-row"><span>Etapa Actual:</span> <span class="badge" id="sim-info-stage">-</span></div>
+                    <div class="info-row"><span>Próxima Etapa:</span> <strong class="badge" id="sim-info-next">-</strong></div>
+                  </div>
+                  <button class="btn btn-success w-full" id="btn-simulate-scan" disabled>
+                    <i data-lucide="scan"></i> Simular Escaneo de QR
+                  </button>
+                </div>
+
+                <div class="manual-input-box" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e2e8f0;">
+                  <h4>Entrada Manual de Código QR</h4>
+                  <div class="input-group">
+                    <input type="text" id="manual-qr-code" placeholder="Ingrese el ID del camión (Ej: CAM-15328)">
+                    <button class="btn btn-secondary" id="btn-manual-submit">Procesar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= HISTORY PANEL ================= -->
+      <section id="tab-historial" class="tab-content">
+        <div class="panel-card history-panel">
+          <div class="panel-header">
+            <h2>Historial de Camiones Despachados (Cerrados)</h2>
+            <div class="panel-actions">
+              <button class="btn btn-success" id="btn-export-csv">
+                <i data-lucide="download"></i> Exportar a CSV (Excel)
+              </button>
+            </div>
+          </div>
+          
+          <div class="table-responsive">
+            <table id="table-history" class="data-table">
+              <thead>
+                <tr>
+                  <th>Patente</th>
+                  <th>Chofer</th>
+                  <th>Transportista</th>
+                  <th>Carga</th>
+                  <th>Peso In (kg)</th>
+                  <th>Peso Out (kg)</th>
+                  <th>Peso Neto</th>
+                  <th>T. Amarrado</th>
+                  <th>T. Total Estadía</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="history-trucks-body">
+                <tr class="empty-row">
+                  <td colspan="10">No hay registros históricos aún.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SETTINGS PANEL ================= -->
+      <section id="tab-configuracion" class="tab-content">
+        <div class="config-grid">
+          <!-- SLA/Target times limits -->
+          <div class="panel-card config-card">
+            <div class="panel-header">
+              <h2>Tiempos Límite Permitidos (SLA)</h2>
+            </div>
+            <form id="sla-settings-form" class="form-grid">
+              <div class="form-group">
+                <label for="sla-1">1. Peso Entrada en Romana (minutos)</label>
+                <input type="number" id="sla-1" value="15" min="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sla-2">2. Tránsito a Recepción (minutos)</label>
+                <input type="number" id="sla-2" value="10" min="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sla-3">3. Espera/Atención en Recepción (minutos)</label>
+                <input type="number" id="sla-3" value="30" min="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sla-4">4. Tránsito a Patio de Carga (minutos)</label>
+                <input type="number" id="sla-4" value="15" min="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sla-5">5. Estadía en Patio de Carga (minutos)</label>
+                <input type="number" id="sla-5" value="120" min="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sla-6">6. Salida de Patio a Amarrado (minutos)</label>
+                <input type="number" id="sla-6" value="10" min="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sla-7">7. Zona de Amarrado de Carga (minutos) *</label>
+                <input type="number" id="sla-7" value="45" min="1" required>
+                <span class="input-help">Tiempo para que el conductor amarre y encarpete la carga de forma segura.</span>
+              </div>
+              <div class="form-group">
+                <label for="sla-8">8. Tránsito a Romana Salida (minutos)</label>
+                <input type="number" id="sla-8" value="10" min="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sla-9">9. Romana de Salida y Pesaje Final (minutos)</label>
+                <input type="number" id="sla-9" value="15" min="1" required>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                  <i data-lucide="save"></i> Guardar Tiempos Límite
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- System Administration -->
+          <div class="panel-card config-card">
+            <div class="panel-header">
+              <h2>Administración del Sistema</h2>
+            </div>
+            <div class="admin-actions-list">
+              <div class="admin-action-item">
+                <div class="action-desc">
+                  <h3>Generar Datos de Prueba (Simulación)</h3>
+                  <p>Llena la base de datos local con camiones activos en diferentes etapas y algunos registros históricos para pruebas rápidas.</p>
+                </div>
+                <button class="btn btn-secondary" id="btn-generate-mock-data">
+                  <i data-lucide="sparkles"></i> Generar Mock Data
+                </button>
+              </div>
+              
+              <div class="admin-action-item">
+                <div class="action-desc">
+                  <h3>Reiniciar Base de Datos</h3>
+                  <p>Borra permanentemente todos los datos de camiones activos e historial del navegador (`localStorage`).</p>
+                </div>
+                <button class="btn btn-danger" id="btn-reset-database">
+                  <i data-lucide="trash-2"></i> Borrar Todo
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Modal for Truck Details -->
+    <div class="modal hidden" id="truck-modal">
+      <div class="modal-overlay" id="modal-overlay"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-title">Detalles del Camión</h2>
+          <button class="btn-close" id="btn-close-modal"><i data-lucide="x"></i></button>
+        </div>
+        <div class="modal-body" id="modal-body-content">
+          <!-- Dynamic Content -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert Toast Notification -->
+    <div class="toast-container" id="toast-container"></div>
+
+  </div>
+
+  <!-- Application logic -->
+  <script src="app.js"></script>
+</body>
+</html>

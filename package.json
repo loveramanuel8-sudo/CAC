@@ -1,0 +1,18 @@
+{
+  "name": "chronopack",
+  "version": "1.0.0",
+  "description": "Sistema de control de tiempos de camiones para packing frigorificos",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "keywords": [
+    "tracking",
+    "qrcode",
+    "logistics",
+    "packing",
+    "chile"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}
